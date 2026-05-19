@@ -1,5 +1,6 @@
 {
     "require": {
+        "illuminate/database": "^13.9",
         "slim/slim": "4.*",
         "slim/psr7": "^1.8"
     }
