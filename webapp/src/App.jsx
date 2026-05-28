@@ -1,121 +1,215 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
+import { useEffect, useState } from 'react'
 import './App.css'
 
+const initialSignup = {
+  name: '',
+  email: '',
+  password: '',
+}
+
+const initialLogin = {
+  email: '',
+  password: '',
+}
+
+async function sendAuthRequest(path, formData) {
+  const response = await fetch(path, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    credentials: 'include',
+    body: JSON.stringify(formData),
+  })
+
+  const data = await response.json()
+
+  if (!response.ok) {
+    throw new Error(data.error || 'Something went wrong.')
+  }
+
+  return data
+}
+
 function App() {
-  const [count, setCount] = useState(0)
+  const [activePage, setActivePage] = useState('signup')
+  const [signupForm, setSignupForm] = useState(initialSignup)
+  const [loginForm, setLoginForm] = useState(initialLogin)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const isSignup = activePage === 'signup'
+
+  useEffect(() => {
+    if (message === '') {
+      return
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setMessage('')
+    }, 3000)
+
+    return () => window.clearTimeout(timeoutId)
+  }, [message])
+
+  function updateSignupField(event) {
+    setSignupForm({
+      ...signupForm,
+      [event.target.name]: event.target.value,
+    })
+  }
+
+  function updateLoginField(event) {
+    setLoginForm({
+      ...loginForm,
+      [event.target.name]: event.target.value,
+    })
+  }
+
+  async function handleSignup(event) {
+    event.preventDefault()
+    setError('')
+    setMessage('')
+    setIsSubmitting(true)
+
+    try {
+      await sendAuthRequest('/api/v1/auth/signup', signupForm)
+      setSignupForm(initialSignup)
+      setMessage('Your account was created successfully.')
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  async function handleLogin(event) {
+    event.preventDefault()
+    setError('')
+    setMessage('')
+    setIsSubmitting(true)
+
+    try {
+      await sendAuthRequest('/api/v1/auth/sign-in', loginForm)
+      setLoginForm(initialLogin)
+      setMessage('You are successfully logged in.')
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  function switchPage(page) {
+    setActivePage(page)
+    setError('')
+    setMessage('')
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <main className="auth-shell">
+      <header className="intro-panel">
+        <p className="eyebrow">SmallHQ</p>
+        <h1>{isSignup ? 'Create your account' : 'Sign in to your account'}</h1>
+        <p className="intro-copy">
+          {isSignup
+            ? 'Set up your workspace profile with your name, email, and password.'
+            : 'Use the email and password you signed up with to start a session.'}
+        </p>
+      </header>
+
+      <section className="auth-panel" aria-label="Authentication form">
+        <div className="tabs" role="tablist" aria-label="Authentication pages">
+          <button
+            type="button"
+            className={isSignup ? 'active' : ''}
+            onClick={() => switchPage('signup')}
+          >
+            Sign up
+          </button>
+          <button
+            type="button"
+            className={!isSignup ? 'active' : ''}
+            onClick={() => switchPage('login')}
+          >
+            Login
+          </button>
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
+
+        {isSignup ? (
+          <form onSubmit={handleSignup}>
+            <label>
+              Name
+              <input
+                type="text"
+                name="name"
+                value={signupForm.name}
+                onChange={updateSignupField}
+                autoComplete="name"
+                required
+              />
+            </label>
+            <label>
+              Email
+              <input
+                type="email"
+                name="email"
+                value={signupForm.email}
+                onChange={updateSignupField}
+                autoComplete="email"
+                required
+              />
+            </label>
+            <label>
+              Password
+              <input
+                type="password"
+                name="password"
+                value={signupForm.password}
+                onChange={updateSignupField}
+                autoComplete="new-password"
+                required
+              />
+            </label>
+            <button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? 'Creating account...' : 'Create account'}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={handleLogin}>
+            <label>
+              Email
+              <input
+                type="email"
+                name="email"
+                value={loginForm.email}
+                onChange={updateLoginField}
+                autoComplete="email"
+                required
+              />
+            </label>
+            <label>
+              Password
+              <input
+                type="password"
+                name="password"
+                value={loginForm.password}
+                onChange={updateLoginField}
+                autoComplete="current-password"
+                required
+              />
+            </label>
+            <button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? 'Signing in...' : 'Sign in'}
+            </button>
+          </form>
+        )}
+
+        {message && <p className="notice success">{message}</p>}
+        {error && <p className="notice error">{error}</p>}
       </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    </main>
   )
 }
 
