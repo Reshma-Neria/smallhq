@@ -1,40 +1,10 @@
 import { useEffect, useState } from 'react'
+import SignIn from './components/SignIn'
+import SignUp from './components/SignUp'
 import './App.css'
-
-const initialSignup = {
-  name: '',
-  email: '',
-  password: '',
-}
-
-const initialLogin = {
-  email: '',
-  password: '',
-}
-
-async function sendAuthRequest(path, formData) {
-  const response = await fetch(path, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    credentials: 'include',
-    body: JSON.stringify(formData),
-  })
-
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.error || 'Something went wrong.')
-  }
-
-  return data
-}
 
 function App() {
   const [activePage, setActivePage] = useState('signup')
-  const [signupForm, setSignupForm] = useState(initialSignup)
-  const [loginForm, setLoginForm] = useState(initialLogin)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -52,54 +22,6 @@ function App() {
 
     return () => window.clearTimeout(timeoutId)
   }, [message])
-
-  function updateSignupField(event) {
-    setSignupForm({
-      ...signupForm,
-      [event.target.name]: event.target.value,
-    })
-  }
-
-  function updateLoginField(event) {
-    setLoginForm({
-      ...loginForm,
-      [event.target.name]: event.target.value,
-    })
-  }
-
-  async function handleSignup(event) {
-    event.preventDefault()
-    setError('')
-    setMessage('')
-    setIsSubmitting(true)
-
-    try {
-      await sendAuthRequest('/api/v1/auth/signup', signupForm)
-      setSignupForm(initialSignup)
-      setMessage('Your account was created successfully.')
-    } catch (requestError) {
-      setError(requestError.message)
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
-  async function handleLogin(event) {
-    event.preventDefault()
-    setError('')
-    setMessage('')
-    setIsSubmitting(true)
-
-    try {
-      await sendAuthRequest('/api/v1/auth/sign-in', loginForm)
-      setLoginForm(initialLogin)
-      setMessage('You are successfully logged in.')
-    } catch (requestError) {
-      setError(requestError.message)
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
 
   function switchPage(page) {
     setActivePage(page)
@@ -138,72 +60,19 @@ function App() {
         </div>
 
         {isSignup ? (
-          <form onSubmit={handleSignup}>
-            <label>
-              Name
-              <input
-                type="text"
-                name="name"
-                value={signupForm.name}
-                onChange={updateSignupField}
-                autoComplete="name"
-                required
-              />
-            </label>
-            <label>
-              Email
-              <input
-                type="email"
-                name="email"
-                value={signupForm.email}
-                onChange={updateSignupField}
-                autoComplete="email"
-                required
-              />
-            </label>
-            <label>
-              Password
-              <input
-                type="password"
-                name="password"
-                value={signupForm.password}
-                onChange={updateSignupField}
-                autoComplete="new-password"
-                required
-              />
-            </label>
-            <button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Creating account...' : 'Create account'}
-            </button>
-          </form>
+          <SignUp
+            isSubmitting={isSubmitting}
+            onError={setError}
+            onMessage={setMessage}
+            onSubmittingChange={setIsSubmitting}
+          />
         ) : (
-          <form onSubmit={handleLogin}>
-            <label>
-              Email
-              <input
-                type="email"
-                name="email"
-                value={loginForm.email}
-                onChange={updateLoginField}
-                autoComplete="email"
-                required
-              />
-            </label>
-            <label>
-              Password
-              <input
-                type="password"
-                name="password"
-                value={loginForm.password}
-                onChange={updateLoginField}
-                autoComplete="current-password"
-                required
-              />
-            </label>
-            <button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Signing in...' : 'Sign in'}
-            </button>
-          </form>
+          <SignIn
+            isSubmitting={isSubmitting}
+            onError={setError}
+            onMessage={setMessage}
+            onSubmittingChange={setIsSubmitting}
+          />
         )}
 
         {message && <p className="notice success">{message}</p>}
