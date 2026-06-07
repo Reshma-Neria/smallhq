@@ -6,7 +6,7 @@ const initialLogin = {
   password: '',
 }
 
-function SignIn({ isSubmitting, onError, onMessage, onSubmittingChange }) {
+function SignIn({ isSubmitting, onError, onMessage, onSubmittingChange, onSuccess }) {
   const [loginForm, setLoginForm] = useState(initialLogin)
 
   function updateLoginField(event) {
@@ -23,9 +23,12 @@ function SignIn({ isSubmitting, onError, onMessage, onSubmittingChange }) {
     onSubmittingChange(true)
 
     try {
-      await AuthService.signIn(loginForm)
+      const user = await AuthService.signIn(loginForm)
       setLoginForm(initialLogin)
       onMessage('You are successfully logged in.')
+      if (typeof onSuccess === 'function') {
+        onSuccess(user)
+      }
     } catch (requestError) {
       onError(requestError.message)
     } finally {

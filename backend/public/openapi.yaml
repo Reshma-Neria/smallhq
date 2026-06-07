@@ -60,6 +60,79 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/auth/sign-out:
+    post:
+      summary: Sign out
+      description: Clears the current PHP session.
+      responses:
+        '200':
+          description: Signed out
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+  /api/v1/auth/me:
+    get:
+      summary: Get current user
+      description: Returns the authenticated user from the current session.
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUserResponse'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/organizations:
+    get:
+      summary: List organizations for the current user
+      description: Returns all organizations the signed-in user belongs to.
+      responses:
+        '200':
+          description: Organization list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationListResponse'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      summary: Create organization
+      description: Creates a new organization and adds the current user as its admin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizationCreateRequest'
+      responses:
+        '201':
+          description: Organization created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationCreateResponse'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid request body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/v1/account:
     get:
       summary: Get account
@@ -151,3 +224,62 @@ components:
         - id
         - name
         - email
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Signed out successfully.
+      required:
+        - message
+    OrganizationCreateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Acme Studio
+        type:
+          type: string
+          example: company
+      required:
+        - name
+    OrganizationResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Acme Studio
+        type:
+          type: string
+          example: company
+        created_at:
+          type: string
+          example: 2026-06-03 12:00:00
+        role:
+          type: string
+          example: admin
+      required:
+        - id
+        - name
+        - type
+        - created_at
+        - role
+    OrganizationListResponse:
+      type: object
+      properties:
+        organizations:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrganizationResponse'
+      required:
+        - organizations
+    OrganizationCreateResponse:
+      type: object
+      properties:
+        organization:
+          $ref: '#/components/schemas/OrganizationResponse'
+      required:
+        - organization
