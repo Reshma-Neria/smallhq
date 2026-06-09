@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organizations Dashboard</title>
+
+    <link rel="stylesheet" href="styles.css">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+
+<div class="layout">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+
+        <div>
+            <div class="logo">
+                <h2>WORKSPACE</h2>
+            </div>
+
+            <nav>
+                <ul>
+                    <li class="active">
+                        <i class="fas fa-building"></i>
+                        Organizations
+                    </li>
+
+                    <li>
+                        <i class="fas fa-chart-line"></i>
+                        Reports
+                    </li>
+
+                    <li>
+                        <i class="fas fa-cog"></i>
+                        Settings
+                    </li>
+                </ul>
+            </nav>
+        </div>
+
+        <div class="sidebar-footer">
+            <button
+                class="profile-toggle"
+                id="profileToggle"
+                type="button"
+                aria-haspopup="true"
+                aria-expanded="false">
+
+                <span class="profile-avatar">JD</span>
+
+                <span class="profile-info">
+                    <strong>User</strong>
+                    <small>Logged in</small>
+                </span>
+
+                <i class="fas fa-chevron-up"></i>
+            </button>
+
+            <div class="profile-menu" id="profileMenu" aria-hidden="true">
+                <button type="button" id="logoutBtn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    Logout
+                </button>
+            </div>
+        </div>
+
+    </aside>
+
+    <!-- Main -->
+    <main class="main-content">
+
+        <!-- Top Bar -->
+        <header class="topbar">
+
+            <div>
+                <h1>Organizations</h1>
+                <p>Your organizations and workspaces</p>
+            </div>
+
+        </header>
+
+        <!-- Create Organization Button -->
+        <section class="toolbar">
+
+            <button id="createBtn" class="create-btn">
+
+                <i class="fas fa-plus"></i>
+
+                Create Organization
+
+            </button>
+
+        </section>
+
+        <!-- Organizations -->
+        <section
+            class="org-grid"
+            id="orgGrid">
+
+        </section>
+
+        <!-- Empty State -->
+        <div
+            class="empty-state"
+            id="emptyState">
+
+            <i class="fas fa-building"></i>
+
+            <h3>No Organizations Yet</h3>
+
+            <p>
+                Create your first organization to get started.
+            </p>
+
+        </div>
+
+    </main>
+
+</div>
+
+<!-- Modal -->
+
+<div
+    class="modal"
+    id="modal">
+
+    <div class="modal-content">
+
+        <h2>Create Organization</h2>
+
+        <input
+            type="text"
+            id="orgName"
+            placeholder="Organization Name">
+
+        <button id="saveOrg">
+
+            Create Organization
+
+        </button>
+
+    </div>
+
+</div>
+
+<script src="dashboard.js"></script>
+
+</body>
+</html>

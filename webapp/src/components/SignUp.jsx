@@ -7,7 +7,7 @@ const initialSignup = {
   password: '',
 }
 
-function SignUp({ isSubmitting, onError, onMessage, onSubmittingChange }) {
+function SignUp({ isSubmitting, onError, onMessage, onSubmittingChange, onSuccess }) {
   const [signupForm, setSignupForm] = useState(initialSignup)
 
   function updateSignupField(event) {
@@ -24,9 +24,12 @@ function SignUp({ isSubmitting, onError, onMessage, onSubmittingChange }) {
     onSubmittingChange(true)
 
     try {
-      await AuthService.signUp(signupForm)
+      const user = await AuthService.signUp(signupForm)
       setSignupForm(initialSignup)
       onMessage('Your account was created successfully.')
+      if (typeof onSuccess === 'function') {
+        onSuccess(user)
+      }
     } catch (requestError) {
       onError(requestError.message)
     } finally {
