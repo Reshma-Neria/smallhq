@@ -7,7 +7,7 @@ const initialSignup = {
   password: '',
 }
 
-function SignUp({ isSubmitting, onError, onMessage, onSubmittingChange }) {
+function SignUp({ isSubmitting, onError, onMessage, onSubmittingChange, onSuccess, onSignupSuccess }) {
   const [signupForm, setSignupForm] = useState(initialSignup)
 
   function updateSignupField(event) {
@@ -24,9 +24,9 @@ function SignUp({ isSubmitting, onError, onMessage, onSubmittingChange }) {
     onSubmittingChange(true)
 
     try {
-      await AuthService.signUp(signupForm)
+      const user = await AuthService.signUp(signupForm)
       setSignupForm(initialSignup)
-      onMessage('Your account was created successfully.')
+      onSignupSuccess(user)
     } catch (requestError) {
       onError(requestError.message)
     } finally {
@@ -35,9 +35,9 @@ function SignUp({ isSubmitting, onError, onMessage, onSubmittingChange }) {
   }
 
   return (
-    <form onSubmit={handleSignup}>
-      <label>
-        Name
+    <form onSubmit={handleSignup} className="auth-form">
+      <label className="auth-form-label">
+        <span>Full Name</span>
         <input
           type="text"
           name="name"
@@ -47,8 +47,8 @@ function SignUp({ isSubmitting, onError, onMessage, onSubmittingChange }) {
           required
         />
       </label>
-      <label>
-        Email
+      <label className="auth-form-label">
+        <span>Email Address</span>
         <input
           type="email"
           name="email"
@@ -58,8 +58,8 @@ function SignUp({ isSubmitting, onError, onMessage, onSubmittingChange }) {
           required
         />
       </label>
-      <label>
-        Password
+      <label className="auth-form-label">
+        <span>Password</span>
         <input
           type="password"
           name="password"
@@ -69,7 +69,7 @@ function SignUp({ isSubmitting, onError, onMessage, onSubmittingChange }) {
           required
         />
       </label>
-      <button type="submit" disabled={isSubmitting}>
+      <button type="submit" disabled={isSubmitting} className="auth-submit-button">
         {isSubmitting ? 'Creating account...' : 'Create account'}
       </button>
     </form>

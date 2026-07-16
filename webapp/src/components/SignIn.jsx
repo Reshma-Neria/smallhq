@@ -6,7 +6,7 @@ const initialLogin = {
   password: '',
 }
 
-function SignIn({ isSubmitting, onError, onMessage, onSubmittingChange }) {
+function SignIn({ isSubmitting, onError, onMessage, onSubmittingChange, onSuccess }) {
   const [loginForm, setLoginForm] = useState(initialLogin)
 
   function updateLoginField(event) {
@@ -23,9 +23,9 @@ function SignIn({ isSubmitting, onError, onMessage, onSubmittingChange }) {
     onSubmittingChange(true)
 
     try {
-      await AuthService.signIn(loginForm)
+      const user = await AuthService.signIn(loginForm)
       setLoginForm(initialLogin)
-      onMessage('You are successfully logged in.')
+      onSuccess(user)
     } catch (requestError) {
       onError(requestError.message)
     } finally {
@@ -34,9 +34,9 @@ function SignIn({ isSubmitting, onError, onMessage, onSubmittingChange }) {
   }
 
   return (
-    <form onSubmit={handleLogin}>
-      <label>
-        Email
+    <form onSubmit={handleLogin} className="auth-form">
+      <label className="auth-form-label">
+        <span>Email Address</span>
         <input
           type="email"
           name="email"
@@ -46,8 +46,8 @@ function SignIn({ isSubmitting, onError, onMessage, onSubmittingChange }) {
           required
         />
       </label>
-      <label>
-        Password
+      <label className="auth-form-label">
+        <span>Password</span>
         <input
           type="password"
           name="password"
@@ -57,7 +57,7 @@ function SignIn({ isSubmitting, onError, onMessage, onSubmittingChange }) {
           required
         />
       </label>
-      <button type="submit" disabled={isSubmitting}>
+      <button type="submit" disabled={isSubmitting} className="auth-submit-button">
         {isSubmitting ? 'Signing in...' : 'Sign in'}
       </button>
     </form>
