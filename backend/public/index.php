@@ -1,9 +1,11 @@
 <?php
 
+use App\Controllers\AuthController;
+use App\Controllers\OrganizationController;
+use App\Support\ResponseHelper;
+use Illuminate\Database\Capsule\Manager as Capsule;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
-use Illuminate\Database\Capsule\Manager as Capsule;
-use Illuminate\Database\QueryException;
 use Slim\Factory\AppFactory;
 
 require __DIR__ . '/../vendor/autoload.php';
@@ -29,98 +31,21 @@ $app = AppFactory::create();
 $app->addBodyParsingMiddleware();
 $app->addErrorMiddleware(true, true, true);
 
-function writeJson(Response $response, array $payload, int $status = 200): Response
-{
-    $response->getBody()->write(json_encode($payload));
-
-    return $response
-        ->withHeader('Content-Type', 'application/json')
-        ->withStatus($status);
-}
-
-$signup = function (Request $request, Response $response): Response {
-    $data = (array) $request->getParsedBody();
-
-    $name = trim((string) ($data['name'] ?? ''));
-    $email = trim((string) ($data['email'] ?? ''));
-    $password = (string) ($data['password'] ?? '');
-
-    if ($name === '' || $email === '' || $password === '') {
-        return writeJson($response, [
-            'error' => 'Name, email, and password are required.',
-        ], 422);
-    }
-
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        return writeJson($response, [
-            'error' => 'A valid email address is required.',
-        ], 422);
-    }
-
-    try {
-        $userId = Capsule::table('users')->insertGetId([
-            'name' => $name,
-            'email' => $email,
-            'password_hash' => password_hash($password, PASSWORD_BCRYPT),
-            'created_at' => date('Y-m-d H:i:s'),
-            'updated_at' => date('Y-m-d H:i:s'),
-        ]);
-    } catch (QueryException $exception) {
-        return writeJson($response, [
-            'error' => 'A user with that email already exists.',
-        ], 409);
-    }
-
-    return writeJson($response, [
-        'id' => $userId,
-        'name' => $name,
-        'email' => $email,
-    ], 201);
-};
-
-function signIn(Request $request, Response $response): Response
-{
-    $data = (array) $request->getParsedBody();
-
-    $email = trim((string) ($data['email'] ?? ''));
-    $password = (string) ($data['password'] ?? '');
-
-    if ($email === '' || $password === '') {
-        return writeJson($response, [
-            'error' => 'Email and password are required.',
-        ], 422);
-    }
-
-    $user = Capsule::table('users')
-        ->where('email', $email)
-        ->first();
-
-    if ($user === null || !password_verify($password, $user->password_hash)) {
-        return writeJson($response, [
-            'error' => 'Invalid email or password.',
-        ], 401);
-    }
-
-    session_regenerate_id(true);
-
-    $_SESSION['user_id'] = $user->id;
-    $_SESSION['user_email'] = $user->email;
-
-    return writeJson($response, [
-        'id' => $user->id,
-        'name' => $user->name,
-        'email' => $user->email,
-    ]);
-}
+$authController = new AuthController();
+$organizationController = new OrganizationController();
 
 $jsonResponse = function (Request $request, Response $response): Response {
-    return writeJson($response, [
+    return ResponseHelper::writeJson($response, [
         'username' => 'test',
     ]);
 };
 
-$app->post('/api/v1/auth/signup', $signup);
-$app->post('/api/v1/auth/sign-in', 'signIn');
+$app->post('/api/v1/auth/signup', [$authController, 'signUp']);
+$app->post('/api/v1/auth/sign-in', [$authController, 'signIn']);
+$app->get('/api/v1/auth/me', [$authController, 'me']);
+$app->post('/api/v1/auth/sign-out', [$authController, 'signOut']);
+$app->get('/api/v1/organizations', [$organizationController, 'index']);
+$app->post('/api/v1/organizations', [$organizationController, 'create']);
 $app->map(['GET', 'POST'], '/api/v1/account', $jsonResponse);
 
 $app->run();

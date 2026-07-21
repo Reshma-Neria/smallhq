@@ -1,4 +1,4 @@
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,
@@ -7,15 +7,19 @@ CREATE TABLE users (
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE organizations (
+CREATE TABLE IF NOT EXISTS organizations (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL,
-    type TEXT NOT NULL DEFAULT 'company',
+    name TEXT NOT NULL,    slug TEXT NOT NULL UNIQUE,
+    email TEXT,
+    phone TEXT,
+    address TEXT,
+    description TEXT,
+    status TEXT NOT NULL DEFAULT 'Active',    type TEXT NOT NULL DEFAULT 'company',
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE organization_users (
+CREATE TABLE IF NOT EXISTS organization_users (
     user_id INTEGER NOT NULL,
     organization_id INTEGER NOT NULL,
     role TEXT NOT NULL DEFAULT 'member',
@@ -25,8 +29,8 @@ CREATE TABLE organization_users (
     FOREIGN KEY (organization_id) REFERENCES organizations (id) ON DELETE CASCADE
 );
 
-CREATE INDEX idx_organization_users_user_id
+CREATE INDEX IF NOT EXISTS idx_organization_users_user_id
     ON organization_users (user_id);
 
-CREATE INDEX idx_organization_users_organization_id
+CREATE INDEX IF NOT EXISTS idx_organization_users_organization_id
     ON organization_users (organization_id);

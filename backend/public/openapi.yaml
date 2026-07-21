@@ -2,10 +2,19 @@ openapi: 3.0.3
 info:
   title: SmallHQ API
   version: 1.0.0
+  description: API for managing users and organizations in SmallHQ
+servers:
+  - url: http://localhost:8000
+    description: Development server
+  - url: https://api.smallhq.example.com
+    description: Production server
 paths:
   /api/v1/auth/signup:
     post:
-      summary: Sign up
+      summary: Register a new user
+      description: Creates a new user account with email and password
+      tags:
+        - Authentication
       requestBody:
         required: true
         content:
@@ -14,7 +23,7 @@ paths:
               $ref: '#/components/schemas/SignupRequest'
       responses:
         '201':
-          description: User created
+          description: User created successfully
           content:
             application/json:
               schema:
@@ -26,15 +35,17 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '422':
-          description: Invalid request body
+          description: Validation error - missing or invalid fields
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
   /api/v1/auth/sign-in:
     post:
-      summary: Sign in
-      description: Signs in a user and starts a PHP session using a session cookie.
+      summary: Sign in a user
+      description: Authenticates a user and creates a session cookie
+      tags:
+        - Authentication
       requestBody:
         required: true
         content:
@@ -43,7 +54,7 @@ paths:
               $ref: '#/components/schemas/SignInRequest'
       responses:
         '200':
-          description: Signed in
+          description: Successfully signed in
           content:
             application/json:
               schema:
@@ -55,30 +66,117 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '422':
-          description: Invalid request body
+          description: Validation error - missing fields
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-  /api/v1/account:
+  /api/v1/auth/me:
     get:
-      summary: Get account
+      summary: Get current user
+      description: Returns the currently authenticated user's information
+      tags:
+        - Authentication
+      security:
+        - SessionCookie: []
       responses:
         '200':
-          description: Successful response
+          description: Current user information
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserResponse'
+                $ref: '#/components/schemas/AuthUserResponse'
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/auth/sign-out:
     post:
-      summary: Get account
+      summary: Sign out user
+      description: Destroys the current session and clears session cookie
+      tags:
+        - Authentication
+      security:
+        - SessionCookie: []
       responses:
         '200':
-          description: Successful response
+          description: Successfully signed out
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserResponse'
+                type: object
+                properties:
+                  message:
+                    type: string
+  /api/v1/organizations:
+    get:
+      summary: List user's organizations
+      description: Returns all organizations the authenticated user belongs to
+      tags:
+        - Organizations
+      security:
+        - SessionCookie: []
+      responses:
+        '200':
+          description: List of organizations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  organizations:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OrganizationResponse'
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      summary: Create a new organization
+      description: Creates a new organization and assigns the user as admin
+      tags:
+        - Organizations
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrganizationRequest'
+      responses:
+        '201':
+          description: Organization created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  organization:
+                    $ref: '#/components/schemas/OrganizationResponse'
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Organization creation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation error - organization name is required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 components:
   securitySchemes:
     SessionCookie:
@@ -91,46 +189,30 @@ components:
       properties:
         name:
           type: string
-          example: Test User
+          description: Full name of the user
         email:
           type: string
           format: email
-          example: test@example.com
+          description: Email address (must be unique)
         password:
           type: string
           format: password
-          example: password123
+          description: Password (minimum recommended length)
       required:
         - name
         - email
         - password
-    UserResponse:
-      type: object
-      properties:
-        username:
-          type: string
-          example: test
-      required:
-        - username
-    ErrorResponse:
-      type: object
-      properties:
-        error:
-          type: string
-          example: Invalid email or password.
-      required:
-        - error
     SignInRequest:
       type: object
       properties:
         email:
           type: string
           format: email
-          example: test@example.com
+          description: Email address
         password:
           type: string
           format: password
-          example: password123
+          description: Password
       required:
         - email
         - password
@@ -139,15 +221,106 @@ components:
       properties:
         id:
           type: integer
-          example: 1
+          description: User ID
         name:
           type: string
-          example: Test User
+          description: User's full name
         email:
           type: string
           format: email
-          example: test@example.com
+          description: User's email address
       required:
         - id
         - name
         - email
+    CreateOrganizationRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Organization name (required)
+        slug:
+          type: string
+          description: URL-friendly slug (auto-generated if not provided)
+        email:
+          type: string
+          format: email
+          description: Organization email address
+        phone:
+          type: string
+          description: Organization phone number
+        address:
+          type: string
+          description: Organization address
+        description:
+          type: string
+          description: Organization description
+        status:
+          type: string
+          enum: [Active, Inactive]
+          default: Active
+          description: Organization status
+        type:
+          type: string
+          default: company
+          description: Organization type
+      required:
+        - name
+    OrganizationResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Organization ID
+        name:
+          type: string
+          description: Organization name
+        slug:
+          type: string
+          description: URL-friendly slug
+        email:
+          type: string
+          format: email
+          description: Organization email
+        phone:
+          type: string
+          description: Organization phone
+        address:
+          type: string
+          description: Organization address
+        description:
+          type: string
+          description: Organization description
+        status:
+          type: string
+          description: Organization status
+        type:
+          type: string
+          description: Organization type
+        role:
+          type: string
+          description: Current user's role in organization
+        created_at:
+          type: string
+          format: date-time
+          description: Creation timestamp
+        updated_at:
+          type: string
+          format: date-time
+          description: Last update timestamp
+      required:
+        - id
+        - name
+        - slug
+        - status
+        - type
+        - role
+        - created_at
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          description: Error message
+      required:
+        - error
